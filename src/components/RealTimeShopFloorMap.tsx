@@ -5,6 +5,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Engine as EngineIcon, Cube, Wrench, Target, Play, Pause, ArrowsClockwise } from '@phosphor-icons/react'
 import { useMovementSimulation } from '@/hooks/use-movement-simulation'
+import { PathPlanningVisualization } from '@/components/PathPlanningVisualization'
 import { toast } from 'sonner'
 
 interface RealTimeShopFloorMapProps {
@@ -281,6 +282,8 @@ export function RealTimeShopFloorMap({
                                  equip ? equip.name : 
                                  movement.assetId
               
+              const pathResult = simulation.getPathResult(movement.assetId)
+              
               return (
                 <div key={movement.id} className="flex items-center gap-3 p-2 rounded bg-background/50 border border-border">
                   <div className="flex-1">
@@ -290,6 +293,11 @@ export function RealTimeShopFloorMap({
                     <div className="text-[10px] text-muted-foreground">
                       Gate {movement.startGate} → Gate {movement.endGate}
                     </div>
+                    {pathResult && (
+                      <div className="text-[9px] text-muted-foreground mt-1">
+                        {pathResult.collisionFree ? '✓ Clear path' : '⚠ Collision risk'}
+                      </div>
+                    )}
                   </div>
                   <ArrowsClockwise size={16} weight="bold" className="text-accent animate-spin" />
                 </div>
@@ -297,6 +305,15 @@ export function RealTimeShopFloorMap({
             })}
           </div>
         </Card>
+      )}
+
+      {activeMovements.length > 0 && activeMovements[0] && (
+        <PathPlanningVisualization
+          pathResult={simulation.getPathResult(activeMovements[0].assetId) || null}
+          obstacles={simulation.getPathPlanner().getDynamicObstacles()}
+          startPosition={activeMovements[0].startPosition}
+          endPosition={activeMovements[0].endPosition}
+        />
       )}
     </div>
   )

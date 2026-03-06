@@ -1,4 +1,5 @@
 import { Engine, Module, HandlingEquipment, Position, MovementPath, PositionTracking } from './types'
+import { PathPlanner, PathPlanResult } from './pathPlanning'
 
 export function calculateDistance(p1: Position, p2: Position): number {
   return Math.sqrt(Math.pow(p2.x - p1.x, 2) + Math.pow(p2.y - p1.y, 2))
@@ -32,10 +33,21 @@ export function createMovementPath(
   assetType: 'engine' | 'module' | 'equipment',
   currentPosition: Position,
   targetGate: number,
-  currentGate: number
+  currentGate: number,
+  plannedPath?: Position[]
 ): MovementPath {
   const targetPosition = generateGatePosition(targetGate)
-  const distance = calculateDistance(currentPosition, targetPosition)
+  
+  let distance: number
+  if (plannedPath && plannedPath.length > 0) {
+    distance = 0
+    for (let i = 0; i < plannedPath.length - 1; i++) {
+      distance += calculateDistance(plannedPath[i], plannedPath[i + 1])
+    }
+  } else {
+    distance = calculateDistance(currentPosition, targetPosition)
+  }
+  
   const duration = distance / 50 * 1000
   const speed = calculateVelocity(distance, duration)
 
@@ -102,17 +114,29 @@ export class MovementSimulator {
   private activePaths: Map<string, MovementPath> = new Map()
   private positionCache: Map<string, Position> = new Map()
   private callbacks: Set<() => void> = new Set()
+  private pathPlanner: PathPlanner
+  private plannedPaths: Map<string, Position[]> = new Map()
+  private pathResults: Map<string, PathPlanResult> = new Map()
+
+  constructor(pathPlanner?: PathPlanner) {
+    this.pathPlanner = pathPlanner || new PathPlanner()
+  }
 
   startMovement(
     assetId: string,
     assetType: 'engine' | 'module' | 'equipment',
     currentPosition: Position,
     targetGate: number,
-    currentGate: number
+    currentGate: number,
+    plannedPath?: Position[]
   ): MovementPath {
-    const path = createMovementPath(assetId, assetType, currentPosition, targetGate, currentGate)
+    const path = createMovementPath(assetId, assetType, currentPosition, targetGate, currentGate, plannedPath)
     this.activePaths.set(assetId, path)
     this.positionCache.set(assetId, currentPosition)
+    
+    if (plannedPath) {
+      this.plannedPaths.set(assetId, plannedPath)
+    }
     
     path.status = 'in-progress'
     this.notifyListeners()
@@ -125,13 +149,39 @@ export class MovementSimulator {
     let hasChanges = false
 
     this.activePaths.forEach((path, assetId) => {
-      const { position, isComplete, progress } = updatePositionAlongPath(path, currentTime)
+      const plannedPath = this.plannedPaths.get(assetId)
       
-      this.positionCache.set(assetId, position)
-      
-      if (isComplete && path.status === 'in-progress') {
-        path.status = 'completed'
-        hasChanges = true
+      if (plannedPath && plannedPath.length > 0) {
+        const elapsed = currentTime - path.startTime
+        const progress = Math.min(elapsed / path.duration, 1)
+        
+        const totalSegments = plannedPath.length - 1
+        const currentSegment = Math.floor(progress * totalSegments)
+        const segmentProgress = (progress * totalSegments) - currentSegment
+        
+        if (currentSegment < plannedPath.length - 1) {
+          const position = interpolatePosition(
+            plannedPath[currentSegment],
+            plannedPath[currentSegment + 1],
+            segmentProgress
+          )
+          this.positionCache.set(assetId, position)
+        } else {
+          this.positionCache.set(assetId, plannedPath[plannedPath.length - 1])
+        }
+        
+        if (progress >= 1 && path.status === 'in-progress') {
+          path.status = 'completed'
+          hasChanges = true
+        }
+      } else {
+        const { position, isComplete } = updatePositionAlongPath(path, currentTime)
+        this.positionCache.set(assetId, position)
+        
+        if (isComplete && path.status === 'in-progress') {
+          path.status = 'completed'
+          hasChanges = true
+        }
       }
     })
 
@@ -157,6 +207,8 @@ export class MovementSimulator {
     this.activePaths.forEach((path, assetId) => {
       if (path.status === 'completed') {
         this.activePaths.delete(assetId)
+        this.plannedPaths.delete(assetId)
+        this.pathResults.delete(assetId)
       }
     })
   }
@@ -172,5 +224,17 @@ export class MovementSimulator {
 
   getActiveMovements(): MovementPath[] {
     return Array.from(this.activePaths.values())
+  }
+
+  getPathPlanner(): PathPlanner {
+    return this.pathPlanner
+  }
+
+  setPathResult(assetId: string, result: PathPlanResult): void {
+    this.pathResults.set(assetId, result)
+  }
+
+  getPathResult(assetId: string): PathPlanResult | undefined {
+    return this.pathResults.get(assetId)
   }
 }

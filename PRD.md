@@ -33,6 +33,13 @@ This is a sophisticated MRO operations management platform requiring multiple in
 - **Progression**: Engine service order created → AI analyzes required work packages → System generates parallel task options → Planner assigns tasks to gates and teams → Real-time tracking of progress → Dynamic rescheduling if delays occur → Completion verification
 - **Success criteria**: Reduce average servicing time from 2-3 weeks to under 10 days, increase technician utilization by 25%, support 4+ parallel work streams per engine
 
+### Predictive Path Planning with Collision Detection
+- **Functionality**: Advanced A* pathfinding algorithm that calculates optimal collision-free routes for moving engines, modules, and handling equipment across the shop floor while accounting for dynamic obstacles
+- **Purpose**: Ensures safe autonomous movement of heavy aerospace assets by predicting potential collisions and generating alternative routes in real-time
+- **Trigger**: Asset movement request initiated (manual or automated)
+- **Progression**: Movement request received → System updates obstacle map with current asset positions → A* algorithm calculates optimal path considering safety margins → Collision detection validates path → Path smoothing applied → Real-time monitoring during movement → Collision warnings if obstacles detected → Dynamic rerouting if needed
+- **Success criteria**: 100% collision-free automated movements, path planning completed in <200ms, maintain 30mm safety margin around all assets, support simultaneous planning for 10+ concurrent movements
+
 ### Digital Twin Asset Tracker
 - **Functionality**: Real-time monitoring of handling equipment condition, load cycle counting, structural health indicators, and predictive maintenance alerts
 - **Purpose**: Prevent unplanned downtime through early detection of tooling issues and data-driven maintenance scheduling
