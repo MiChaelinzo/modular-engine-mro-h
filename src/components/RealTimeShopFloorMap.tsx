@@ -147,6 +147,110 @@ export function RealTimeShopFloorMap({
         <div className="grid-pattern absolute inset-0 opacity-30" />
         
         <div className="relative" style={{ height: '600px' }}>
+          <svg 
+            className="absolute inset-0 pointer-events-none z-10" 
+            style={{ width: '100%', height: '100%' }}
+            preserveAspectRatio="none"
+          >
+            <defs>
+              <marker
+                id="arrowhead"
+                markerWidth="10"
+                markerHeight="10"
+                refX="9"
+                refY="3"
+                orient="auto"
+                className="fill-accent"
+              >
+                <polygon points="0 0, 10 3, 0 6" />
+              </marker>
+              <marker
+                id="arrowhead-warning"
+                markerWidth="10"
+                markerHeight="10"
+                refX="9"
+                refY="3"
+                orient="auto"
+                className="fill-destructive"
+              >
+                <polygon points="0 0, 10 3, 0 6" />
+              </marker>
+              <filter id="glow">
+                <feGaussianBlur stdDeviation="2" result="coloredBlur"/>
+                <feMerge>
+                  <feMergeNode in="coloredBlur"/>
+                  <feMergeNode in="SourceGraphic"/>
+                </feMerge>
+              </filter>
+            </defs>
+            
+            {activeMovements.map((movement) => {
+              const pathResult = simulation.getPathResult(movement.assetId)
+              if (!pathResult || !pathResult.path || pathResult.path.length < 2) return null
+              
+              const containerWidth = 100
+              const containerHeight = 100
+              
+              const pathPoints = pathResult.path.map(pos => {
+                const xPercent = (pos.x / 1000) * 100
+                const yPercent = (pos.y / 600) * 100
+                return `${xPercent},${yPercent}`
+              }).join(' ')
+              
+              const isWarning = !pathResult.collisionFree
+              const strokeColor = isWarning ? 'rgb(255, 77, 77)' : 'rgb(154, 205, 242)'
+              const markerId = isWarning ? 'arrowhead-warning' : 'arrowhead'
+              
+              return (
+                <g key={movement.id}>
+                  <polyline
+                    points={pathPoints}
+                    fill="none"
+                    stroke={strokeColor}
+                    strokeWidth="0.3"
+                    strokeOpacity="0.3"
+                    strokeDasharray="2,2"
+                    vectorEffect="non-scaling-stroke"
+                  />
+                  <polyline
+                    points={pathPoints}
+                    fill="none"
+                    stroke={strokeColor}
+                    strokeWidth="0.5"
+                    strokeOpacity="0.8"
+                    markerEnd={`url(#${markerId})`}
+                    vectorEffect="non-scaling-stroke"
+                    filter="url(#glow)"
+                  >
+                    <animate
+                      attributeName="stroke-dasharray"
+                      values="0,10;10,0"
+                      dur="1s"
+                      repeatCount="indefinite"
+                    />
+                  </polyline>
+                  
+                  {pathResult.path.map((pos, idx) => {
+                    if (idx === 0 || idx === pathResult.path.length - 1) return null
+                    const xPercent = (pos.x / 1000) * 100
+                    const yPercent = (pos.y / 600) * 100
+                    return (
+                      <circle
+                        key={`waypoint-${movement.id}-${idx}`}
+                        cx={`${xPercent}%`}
+                        cy={`${yPercent}%`}
+                        r="0.4"
+                        fill={strokeColor}
+                        opacity="0.6"
+                        vectorEffect="non-scaling-stroke"
+                      />
+                    )
+                  })}
+                </g>
+              )
+            })}
+          </svg>
+          
           <div className="absolute inset-0">
             <div className="grid grid-cols-5 gap-4 h-full">
               {[0, 1, 2, 3, 4].map((gate) => (

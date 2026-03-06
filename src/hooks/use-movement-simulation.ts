@@ -9,10 +9,12 @@ export function useMovementSimulation(
   modules: Module[],
   equipment: HandlingEquipment[]
 ) {
-  const pathPlannerRef = useRef<PathPlanner>(new PathPlanner())
-  const simulatorRef = useRef<MovementSimulator>(new MovementSimulator(pathPlannerRef.current))
-  const [, forceUpdate] = useState({})
-  const animationFrameRef = useRef<number>()
+  const pathPlannerRef = useRef<PathPlanner>(new PathPlanner(1000, 600))
+  const simulatorRef = useRef<MovementSimulator>(
+    new MovementSimulator(pathPlannerRef.current)
+  )
+  const [, forceUpdate] = useState<object>({})
+  const animationFrameRef = useRef<number | undefined>(undefined)
 
   useEffect(() => {
     const simulator = simulatorRef.current
