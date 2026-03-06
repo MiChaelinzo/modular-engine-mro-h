@@ -9,6 +9,31 @@ export interface Position {
   y: number;
 }
 
+export interface MovementPath {
+  id: string;
+  assetId: string;
+  assetType: 'engine' | 'module' | 'equipment';
+  startPosition: Position;
+  endPosition: Position;
+  startGate: number;
+  endGate: number;
+  startTime: number;
+  duration: number;
+  status: 'planned' | 'in-progress' | 'completed';
+  speed: number;
+}
+
+export interface PositionTracking {
+  assetId: string;
+  assetType: 'engine' | 'module' | 'equipment';
+  currentPosition: Position;
+  targetPosition: Position;
+  accuracy: number;
+  timestamp: number;
+  velocity: number;
+  isMoving: boolean;
+}
+
 export interface Engine {
   id: string;
   type: EngineType;

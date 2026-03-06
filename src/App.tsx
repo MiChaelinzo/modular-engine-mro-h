@@ -1,22 +1,17 @@
 import { useState } from 'react'
-import { useKV } from '@github/spark/hooks'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { ShopFloorMap } from '@/components/ShopFloorMap'
+import { RealTimeShopFloorMap } from '@/components/RealTimeShopFloorMap'
 import { WorkflowDashboard } from '@/components/WorkflowDashboard'
 import { MetricsPanel } from '@/components/MetricsPanel'
-import { Engine, Module, HandlingEquipment, WorkOrder, SafetyAlert } from '@/lib/types'
+import { Engine } from '@/lib/types'
 import { Engine as EngineIcon, ChartLine, Warning, Wrench } from '@phosphor-icons/react'
 import { Separator } from '@/components/ui/separator'
 import { Toaster } from '@/components/ui/sonner'
+import { useDataInitialization } from '@/hooks/use-data-initialization'
 
 function App() {
-  const [engines] = useKV<Engine[]>('engines', [])
-  const [modules] = useKV<Module[]>('modules', [])
-  const [equipment] = useKV<HandlingEquipment[]>('equipment', [])
-  const [workOrders] = useKV<WorkOrder[]>('workOrders', [])
-  const [alerts] = useKV<SafetyAlert[]>('alerts', [])
-  
+  const { engines, modules, equipment, workOrders, alerts } = useDataInitialization()
   const [selectedEngine, setSelectedEngine] = useState<Engine | null>(null)
 
   const safeEngines = engines || []
@@ -92,7 +87,7 @@ function App() {
           <TabsContent value="overview" className="space-y-6">
             <div>
               <h2 className="text-xl font-semibold mb-4">Shop Floor View</h2>
-              <ShopFloorMap 
+              <RealTimeShopFloorMap 
                 engines={safeEngines}
                 modules={safeModules}
                 equipment={safeEquipment}

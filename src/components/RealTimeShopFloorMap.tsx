@@ -1,0 +1,303 @@
+import { useState, useEffect } from 'react'
+import { Engine, Module, HandlingEquipment, Position } from '@/lib/types'
+import { Card } from '@/components/ui/card'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Engine as EngineIcon, Cube, Wrench, Target, Play, Pause, ArrowsClockwise } from '@phosphor-icons/react'
+import { useMovementSimulation } from '@/hooks/use-movement-simulation'
+import { toast } from 'sonner'
+
+interface RealTimeShopFloorMapProps {
+  engines: Engine[]
+  modules: Module[]
+  equipment: HandlingEquipment[]
+  onEngineClick: (engine: Engine) => void
+}
+
+export function RealTimeShopFloorMap({ 
+  engines, 
+  modules, 
+  equipment, 
+  onEngineClick 
+}: RealTimeShopFloorMapProps) {
+  const simulation = useMovementSimulation(engines, modules, equipment)
+  const [isSimulating, setIsSimulating] = useState(false)
+  const [simulationInterval, setSimulationInterval] = useState<NodeJS.Timeout | null>(null)
+
+  const updatedEngines = simulation.getUpdatedEngines()
+  const updatedModules = simulation.getUpdatedModules()
+  const updatedEquipment = simulation.getUpdatedEquipment()
+  const activeMovements = simulation.getActiveMovements()
+
+  const startSimulation = () => {
+    setIsSimulating(true)
+    toast.success('Automated movement simulation started')
+
+    const interval = setInterval(() => {
+      const allAssets = [
+        ...engines.map(e => ({ id: e.id, type: 'engine' as const, position: e.position, gate: e.gate })),
+        ...modules.map(m => ({ id: m.id, type: 'module' as const, position: m.position, gate: m.gate })),
+        ...equipment.map(eq => ({ id: eq.id, type: 'equipment' as const, position: eq.position, gate: eq.gate })),
+      ]
+
+      if (allAssets.length > 0) {
+        const randomAsset = allAssets[Math.floor(Math.random() * allAssets.length)]
+        const newGate = Math.floor(Math.random() * 5)
+        
+        if (newGate !== randomAsset.gate && !simulation.isAssetMoving(randomAsset.id)) {
+          simulation.moveAsset(
+            randomAsset.id,
+            randomAsset.type,
+            randomAsset.position,
+            newGate,
+            randomAsset.gate
+          )
+          
+          const assetType = randomAsset.type === 'engine' ? 'Engine' : 
+                           randomAsset.type === 'module' ? 'Module' : 'Equipment'
+          toast.info(`${assetType} ${randomAsset.id.split('-')[0]} moving to Gate ${newGate}`)
+        }
+      }
+    }, 3000)
+
+    setSimulationInterval(interval)
+  }
+
+  const stopSimulation = () => {
+    setIsSimulating(false)
+    if (simulationInterval) {
+      clearInterval(simulationInterval)
+      setSimulationInterval(null)
+    }
+    toast.info('Automated movement simulation paused')
+  }
+
+  const moveAssetManually = (
+    assetId: string,
+    assetType: 'engine' | 'module' | 'equipment',
+    currentPosition: Position,
+    currentGate: number
+  ) => {
+    const newGate = (currentGate + 1) % 5
+    simulation.moveAsset(assetId, assetType, currentPosition, newGate, currentGate)
+    toast.success(`Manual movement initiated to Gate ${newGate}`)
+  }
+
+  useEffect(() => {
+    return () => {
+      if (simulationInterval) {
+        clearInterval(simulationInterval)
+      }
+    }
+  }, [simulationInterval])
+
+  const getStatusColor = (status: string) => {
+    switch (status) {
+      case 'operational': return 'bg-accent text-accent-foreground'
+      case 'maintenance': return 'bg-secondary text-secondary-foreground'
+      case 'alert': return 'bg-destructive text-destructive-foreground alert-pulse'
+      case 'offline': return 'bg-muted text-muted-foreground'
+      default: return 'bg-muted text-muted-foreground'
+    }
+  }
+
+  const isMoving = (assetId: string) => simulation.isAssetMoving(assetId)
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-4">
+          <Button
+            onClick={isSimulating ? stopSimulation : startSimulation}
+            variant={isSimulating ? "destructive" : "default"}
+            className="gap-2"
+          >
+            {isSimulating ? (
+              <>
+                <Pause size={16} weight="fill" />
+                Pause Simulation
+              </>
+            ) : (
+              <>
+                <Play size={16} weight="fill" />
+                Start Simulation
+              </>
+            )}
+          </Button>
+          
+          <div className="flex items-center gap-2 text-sm">
+            <Badge variant="outline" className="gap-2">
+              <ArrowsClockwise 
+                size={14} 
+                weight="bold" 
+                className={isSimulating ? 'animate-spin' : ''} 
+              />
+              {activeMovements.length} Active Movements
+            </Badge>
+          </div>
+        </div>
+        
+        <div className="text-xs text-muted-foreground font-mono">
+          Real-Time Position Tracking • ±1.5m accuracy
+        </div>
+      </div>
+
+      <Card className="p-6 bg-card relative overflow-hidden">
+        <div className="grid-pattern absolute inset-0 opacity-30" />
+        
+        <div className="relative" style={{ height: '600px' }}>
+          <div className="absolute inset-0">
+            <div className="grid grid-cols-5 gap-4 h-full">
+              {[0, 1, 2, 3, 4].map((gate) => (
+                <div key={gate} className="border border-border rounded-lg p-4 relative bg-background/30 backdrop-blur-sm">
+                  <div className="text-xs font-mono text-muted-foreground uppercase mb-4 flex items-center gap-2">
+                    <Target size={14} weight="duotone" />
+                    Gate {gate}
+                  </div>
+                  
+                  <div className="space-y-2">
+                    {updatedEngines.filter(e => e.gate === gate).map((engine) => {
+                      const moving = isMoving(engine.id)
+                      return (
+                        <div key={engine.id} className="group relative">
+                          <button
+                            onClick={() => onEngineClick(engine)}
+                            onDoubleClick={() => moveAssetManually(engine.id, 'engine', engine.position, engine.gate)}
+                            className="w-full"
+                          >
+                            <div className={`p-3 rounded border-2 transition-all ${getStatusColor(engine.status)} ${moving ? 'ring-2 ring-accent ring-offset-2 ring-offset-background animate-pulse' : 'hover:scale-105 hover:shadow-lg'}`}>
+                              <div className="flex items-center gap-2 mb-1">
+                                <EngineIcon size={20} weight="duotone" />
+                                <span className="text-xs font-mono font-semibold">
+                                  {engine.serialNumber}
+                                </span>
+                                {moving && (
+                                  <ArrowsClockwise size={14} weight="bold" className="ml-auto animate-spin" />
+                                )}
+                              </div>
+                              <div className="text-[10px] font-medium opacity-80">
+                                {engine.type}
+                              </div>
+                              <div className="text-[10px] font-mono mt-1">
+                                {engine.weight}kg
+                              </div>
+                              {moving && (
+                                <div className="text-[9px] font-mono mt-1 text-accent-foreground">
+                                  IN TRANSIT
+                                </div>
+                              )}
+                            </div>
+                          </button>
+                        </div>
+                      )
+                    })}
+                    
+                    {updatedModules.filter(m => m.gate === gate).map((module) => {
+                      const moving = isMoving(module.id)
+                      return (
+                        <div
+                          key={module.id}
+                          onDoubleClick={() => moveAssetManually(module.id, 'module', module.position, module.gate)}
+                          className={`p-2 rounded border cursor-pointer ${getStatusColor(module.status)} ${moving ? 'ring-2 ring-accent animate-pulse' : ''}`}
+                        >
+                          <div className="flex items-center gap-1">
+                            <Cube size={16} weight="duotone" />
+                            <span className="text-[10px] font-mono">
+                              {module.name}
+                            </span>
+                            {moving && (
+                              <ArrowsClockwise size={12} weight="bold" className="ml-auto animate-spin" />
+                            )}
+                          </div>
+                        </div>
+                      )
+                    })}
+                    
+                    {updatedEquipment.filter(e => e.gate === gate).map((eq) => {
+                      const moving = isMoving(eq.id)
+                      return (
+                        <div
+                          key={eq.id}
+                          onDoubleClick={() => moveAssetManually(eq.id, 'equipment', eq.position, eq.gate)}
+                          className={`p-2 rounded border cursor-pointer ${getStatusColor(eq.status)} ${moving ? 'ring-2 ring-accent animate-pulse' : ''}`}
+                        >
+                          <div className="flex items-center gap-1">
+                            <Wrench size={16} weight="duotone" />
+                            <span className="text-[10px] font-mono">
+                              {eq.name}
+                            </span>
+                            {moving && (
+                              <ArrowsClockwise size={12} weight="bold" className="ml-auto animate-spin" />
+                            )}
+                          </div>
+                        </div>
+                      )
+                    })}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+        
+        <div className="flex flex-wrap gap-4 mt-4 pt-4 border-t border-border">
+          <div className="flex items-center gap-2">
+            <Badge className="bg-accent text-accent-foreground">●</Badge>
+            <span className="text-xs">Operational</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <Badge className="bg-secondary text-secondary-foreground">●</Badge>
+            <span className="text-xs">Maintenance</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <Badge className="bg-destructive text-destructive-foreground">●</Badge>
+            <span className="text-xs">Alert</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <Badge className="bg-muted text-muted-foreground">●</Badge>
+            <span className="text-xs">Offline</span>
+          </div>
+          <div className="flex items-center gap-2 ml-auto">
+            <ArrowsClockwise size={14} weight="bold" />
+            <span className="text-xs text-muted-foreground">Double-click assets to manually move</span>
+          </div>
+        </div>
+      </Card>
+
+      {activeMovements.length > 0 && (
+        <Card className="p-4 bg-muted/30">
+          <div className="flex items-center gap-2 mb-3">
+            <Target size={16} weight="duotone" className="text-accent" />
+            <h3 className="text-sm font-semibold">Active Movements ({activeMovements.length})</h3>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            {activeMovements.map((movement) => {
+              const engine = updatedEngines.find(e => e.id === movement.assetId)
+              const module = updatedModules.find(m => m.id === movement.assetId)
+              const equip = updatedEquipment.find(eq => eq.id === movement.assetId)
+              
+              const displayName = engine ? engine.serialNumber : 
+                                 module ? module.name : 
+                                 equip ? equip.name : 
+                                 movement.assetId
+              
+              return (
+                <div key={movement.id} className="flex items-center gap-3 p-2 rounded bg-background/50 border border-border">
+                  <div className="flex-1">
+                    <div className="text-xs font-mono font-semibold">
+                      {displayName}
+                    </div>
+                    <div className="text-[10px] text-muted-foreground">
+                      Gate {movement.startGate} → Gate {movement.endGate}
+                    </div>
+                  </div>
+                  <ArrowsClockwise size={16} weight="bold" className="text-accent animate-spin" />
+                </div>
+              )
+            })}
+          </div>
+        </Card>
+      )}
+    </div>
+  )
+}
