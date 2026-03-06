@@ -6,8 +6,9 @@ import { WorkflowDashboard } from '@/components/WorkflowDashboard'
 import { MetricsPanel } from '@/components/MetricsPanel'
 import { HistoricalCapacityAnalytics } from '@/components/HistoricalCapacityAnalytics'
 import { PredictiveCapacityForecast } from '@/components/PredictiveCapacityForecast'
+import { AlertConfigPanel } from '@/components/AlertConfigPanel'
 import { Engine } from '@/lib/types'
-import { Engine as EngineIcon, ChartLine, Warning, Wrench, ChartBar, Brain } from '@phosphor-icons/react'
+import { Engine as EngineIcon, ChartLine, Warning, Wrench, ChartBar, Brain, Faders } from '@phosphor-icons/react'
 import { Separator } from '@/components/ui/separator'
 import { Toaster } from '@/components/ui/sonner'
 import { useDataInitialization } from '@/hooks/use-data-initialization'
@@ -105,7 +106,7 @@ function App() {
 
       <main className="px-8 py-6">
         <Tabs defaultValue="overview" className="space-y-6">
-          <TabsList className="grid w-full max-w-4xl grid-cols-6">
+          <TabsList className="grid w-full max-w-5xl grid-cols-7">
             <TabsTrigger value="overview" className="flex items-center gap-2">
               <ChartLine size={16} weight="duotone" />
               Overview
@@ -129,6 +130,10 @@ function App() {
             <TabsTrigger value="safety" className="flex items-center gap-2">
               <Warning size={16} weight="duotone" />
               Safety
+            </TabsTrigger>
+            <TabsTrigger value="alerts" className="flex items-center gap-2">
+              <Faders size={16} weight="duotone" />
+              Alerts
             </TabsTrigger>
           </TabsList>
 
@@ -182,6 +187,10 @@ function App() {
               <h2 className="text-xl font-semibold mb-4">Safety Monitoring</h2>
               <MetricsPanel equipment={safeEquipment} alerts={safeAlerts} />
             </div>
+          </TabsContent>
+
+          <TabsContent value="alerts" className="space-y-6">
+            <AlertConfigPanel />
           </TabsContent>
         </Tabs>
       </main>
