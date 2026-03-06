@@ -77,6 +77,7 @@ export function useAlertMonitoring(zoneCapacities: ZoneCapacity[]) {
   }
 
   const shouldAggregateAlert = (alertKey: string): boolean => {
+    const config = configRef.current
     const aggregation = alertAggregationRef.current[alertKey]
     if (!aggregation) {
       alertAggregationRef.current[alertKey] = {
@@ -87,7 +88,7 @@ export function useAlertMonitoring(zoneCapacities: ZoneCapacity[]) {
     }
 
     const timeSinceLastAlert = Date.now() - aggregation.lastTriggered
-    const windowMs = safeConfig.aggregationWindow * 60 * 1000
+    const windowMs = config.aggregationWindow * 60 * 1000
 
     if (timeSinceLastAlert < windowMs) {
       aggregation.count++
@@ -106,6 +107,7 @@ export function useAlertMonitoring(zoneCapacities: ZoneCapacity[]) {
     threshold: AlertThreshold,
     value: number
   ) => {
+    const config = configRef.current
     const alertKey = `${zone.id}-${threshold.id}`
     
     if (shouldAggregateAlert(alertKey)) {
@@ -149,7 +151,7 @@ export function useAlertMonitoring(zoneCapacities: ZoneCapacity[]) {
       return history.slice(-100)
     })
 
-    if (shouldNotify(threshold.severity, 'toast', safeConfig)) {
+    if (shouldNotify(threshold.severity, 'toast', config)) {
       const toastConfig = {
         low: toast.info,
         medium: toast.warning,
@@ -163,7 +165,7 @@ export function useAlertMonitoring(zoneCapacities: ZoneCapacity[]) {
       })
     }
 
-    if (shouldNotify(threshold.severity, 'sound', safeConfig)) {
+    if (shouldNotify(threshold.severity, 'sound', config)) {
       playAlertSound(threshold.severity)
     }
   }
@@ -199,18 +201,30 @@ export function useAlertMonitoring(zoneCapacities: ZoneCapacity[]) {
     )
   }
 
+  const zoneCapacitiesRef = useRef<ZoneCapacity[]>(zoneCapacities)
+  const configRef = useRef<AlertConfig>(safeConfig)
+
+  useEffect(() => {
+    zoneCapacitiesRef.current = zoneCapacities
+  }, [zoneCapacities])
+
+  useEffect(() => {
+    configRef.current = safeConfig
+  }, [safeConfig])
+
   const autoResolveAlerts = () => {
-    if (!safeConfig.autoResolve) return
+    const config = configRef.current
+    if (!config.autoResolve) return
 
     setActiveAlerts((current) => {
       return (current || []).map(alert => {
         if (alert.resolved) return alert
 
-        const zone = zoneCapacities.find(z => z.id === alert.zoneId)
+        const zone = zoneCapacitiesRef.current.find(z => z.id === alert.zoneId)
         if (!zone) return alert
 
         const currentValue = zone.utilizationPercent
-        const threshold = safeConfig.thresholds.find(t => t.id === alert.thresholdId)
+        const threshold = config.thresholds.find(t => t.id === alert.thresholdId)
         
         if (!threshold) return alert
 
@@ -219,7 +233,7 @@ export function useAlertMonitoring(zoneCapacities: ZoneCapacity[]) {
           (threshold.type !== 'utilization' && currentValue < threshold.threshold - 5)
 
         if (shouldResolve) {
-          if (shouldNotify(alert.severity, 'toast', safeConfig)) {
+          if (shouldNotify(alert.severity, 'toast', config)) {
             toast.success('Alert resolved', {
               description: `${alert.zoneName} has returned to normal levels`
             })
@@ -233,14 +247,17 @@ export function useAlertMonitoring(zoneCapacities: ZoneCapacity[]) {
   }
 
   const checkCapacityThresholds = () => {
-    if (!safeConfig.globalEnabled) return
+    const config = configRef.current
+    const zones = zoneCapacitiesRef.current
+    
+    if (!config.globalEnabled) return
 
-    zoneCapacities.forEach(zone => {
+    zones.forEach(zone => {
       const utilizationPercent = zone.utilizationPercent
 
       const capacityThreshold = checkThreshold(
         utilizationPercent,
-        safeConfig.thresholds,
+        config.thresholds,
         'capacity'
       )
 
@@ -250,7 +267,7 @@ export function useAlertMonitoring(zoneCapacities: ZoneCapacity[]) {
 
       const utilizationThreshold = checkThreshold(
         utilizationPercent,
-        safeConfig.thresholds,
+        config.thresholds,
         'utilization'
       )
 
@@ -261,7 +278,7 @@ export function useAlertMonitoring(zoneCapacities: ZoneCapacity[]) {
       if (utilizationPercent >= 85) {
         const bottleneckThreshold = checkThreshold(
           utilizationPercent,
-          safeConfig.thresholds,
+          config.thresholds,
           'bottleneck'
         )
 
@@ -282,11 +299,7 @@ export function useAlertMonitoring(zoneCapacities: ZoneCapacity[]) {
     }, 5000)
 
     return () => clearInterval(interval)
-  }, [zoneCapacities, safeConfig])
-
-  useEffect(() => {
-    checkCapacityThresholds()
-  }, [zoneCapacities])
+  }, [safeConfig.globalEnabled])
 
   const dismissAlert = (alertId: string) => {
     resolveAlert(alertId)
