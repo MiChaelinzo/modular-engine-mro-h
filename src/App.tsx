@@ -7,12 +7,15 @@ import { MetricsPanel } from '@/components/MetricsPanel'
 import { HistoricalCapacityAnalytics } from '@/components/HistoricalCapacityAnalytics'
 import { PredictiveCapacityForecast } from '@/components/PredictiveCapacityForecast'
 import { AlertConfigPanel } from '@/components/AlertConfigPanel'
+import { AlertMonitorPanel } from '@/components/AlertMonitorPanel'
 import { Engine } from '@/lib/types'
-import { Engine as EngineIcon, ChartLine, Warning, Wrench, ChartBar, Brain, Faders } from '@phosphor-icons/react'
+import { Engine as EngineIcon, ChartLine, Warning, Wrench, ChartBar, Brain, Faders, Bell } from '@phosphor-icons/react'
 import { Separator } from '@/components/ui/separator'
 import { Toaster } from '@/components/ui/sonner'
 import { useDataInitialization } from '@/hooks/use-data-initialization'
 import { generateHistoricalCapacityData } from '@/lib/capacityAnalytics'
+import { useAlertMonitoring } from '@/hooks/use-alert-monitoring'
+import { Badge } from '@/components/ui/badge'
 
 function App() {
   const { engines, modules, equipment, workOrders, alerts } = useDataInitialization()
@@ -59,6 +62,27 @@ function App() {
     }
   ]
 
+  const zoneCapacities = useMemo(() => {
+    return zones.map(zone => {
+      const occupancy = zone.gates.reduce((count, gate) => {
+        const enginesInGate = safeEngines.filter(e => e.gate === gate).length
+        const modulesInGate = safeModules.filter(m => m.gate === gate).length
+        return count + enginesInGate + modulesInGate
+      }, 0)
+      
+      const utilizationPercent = (occupancy / zone.capacity) * 100
+      
+      return {
+        id: zone.id,
+        name: zone.name,
+        currentOccupancy: occupancy,
+        capacity: zone.capacity,
+        utilizationPercent
+      }
+    })
+  }, [safeEngines, safeModules, zones])
+
+  const alertMonitor = useAlertMonitoring(zoneCapacities)
   const historicalData = useMemo(() => generateHistoricalCapacityData(zones), [zones])
 
   return (
@@ -94,9 +118,12 @@ function App() {
               </div>
               <Separator orientation="vertical" className="h-10" />
               <div className="text-right">
-                <div className="text-xs text-muted-foreground uppercase">Alerts</div>
-                <div className="text-2xl font-mono font-bold text-destructive">
-                  {safeAlerts.filter(a => !a.resolved).length}
+                <div className="text-xs text-muted-foreground uppercase">Capacity Alerts</div>
+                <div className="text-2xl font-mono font-bold text-destructive flex items-center gap-2">
+                  {alertMonitor.unresolvedAlerts.length}
+                  {alertMonitor.unresolvedAlerts.some(a => a.severity === 'critical') && (
+                    <Bell size={20} weight="fill" className="text-destructive animate-pulse" />
+                  )}
                 </div>
               </div>
             </div>
@@ -106,10 +133,22 @@ function App() {
 
       <main className="px-8 py-6">
         <Tabs defaultValue="overview" className="space-y-6">
-          <TabsList className="grid w-full max-w-5xl grid-cols-7">
+          <TabsList className="grid w-full max-w-5xl grid-cols-8">
             <TabsTrigger value="overview" className="flex items-center gap-2">
               <ChartLine size={16} weight="duotone" />
               Overview
+            </TabsTrigger>
+            <TabsTrigger value="monitor" className="flex items-center gap-2 relative">
+              <Bell size={16} weight="duotone" />
+              Monitor
+              {alertMonitor.unresolvedAlerts.length > 0 && (
+                <Badge 
+                  variant="destructive" 
+                  className="absolute -top-1 -right-1 h-5 w-5 p-0 flex items-center justify-center text-xs"
+                >
+                  {alertMonitor.unresolvedAlerts.length}
+                </Badge>
+              )}
             </TabsTrigger>
             <TabsTrigger value="forecast" className="flex items-center gap-2">
               <Brain size={16} weight="duotone" />
@@ -131,9 +170,9 @@ function App() {
               <Warning size={16} weight="duotone" />
               Safety
             </TabsTrigger>
-            <TabsTrigger value="alerts" className="flex items-center gap-2">
+            <TabsTrigger value="config" className="flex items-center gap-2">
               <Faders size={16} weight="duotone" />
-              Alerts
+              Config
             </TabsTrigger>
           </TabsList>
 
@@ -158,6 +197,15 @@ function App() {
                 <MetricsPanel equipment={safeEquipment} alerts={safeAlerts} />
               </div>
             </div>
+          </TabsContent>
+
+          <TabsContent value="monitor" className="space-y-6">
+            <AlertMonitorPanel 
+              alerts={alertMonitor.activeAlerts}
+              onDismiss={alertMonitor.dismissAlert}
+              onClearResolved={alertMonitor.clearResolvedAlerts}
+              onClearAll={alertMonitor.clearAllAlerts}
+            />
           </TabsContent>
 
           <TabsContent value="forecast" className="space-y-6">
@@ -189,7 +237,7 @@ function App() {
             </div>
           </TabsContent>
 
-          <TabsContent value="alerts" className="space-y-6">
+          <TabsContent value="config" className="space-y-6">
             <AlertConfigPanel />
           </TabsContent>
         </Tabs>
