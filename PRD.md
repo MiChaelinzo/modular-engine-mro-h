@@ -19,6 +19,13 @@ This is a sophisticated MRO operations management platform requiring multiple in
 - **Progression**: Application loads → Shop floor map renders with color-coded zones (Receiving, Inspection, Maintenance, Testing) → Capacity overview panel shows zone-by-zone utilization with progress bars → Current asset positions displayed → Individual gates show occupancy badges (e.g., "2/3") and mini progress bars → User can zoom/pan to inspect zones → Click on assets to view details → Monitor real-time position and capacity updates
 - **Success criteria**: Map updates within 2 seconds of position changes, supports up to 50 concurrent assets, allows drill-down to individual engine/module details, zones clearly distinguish different work areas visually, capacity indicators accurately reflect current occupancy with color-coded status (low/medium/high/full)
 
+### Historical Capacity Analytics
+- **Functionality**: Time-series analytics dashboard showing capacity utilization patterns across work zones with hourly and daily trend visualizations, peak usage time identification, zone-specific analytics including utilization trends, and predictive capacity alerts
+- **Purpose**: Enables data-driven operational planning by identifying peak demand periods, underutilized time slots, and capacity constraints to optimize staffing levels and resource allocation
+- **Trigger**: User navigates to Analytics tab; data automatically generated from 7 days of historical capacity snapshots
+- **Progression**: User selects Analytics tab → System generates historical data → Dashboard displays summary metrics (peak hour, avg utilization, capacity alerts) → User explores hourly trends chart showing 24-hour utilization pattern → Reviews daily overview with zone-specific trend lines → Examines zone analytics cards showing average utilization, peak times, trend direction → System highlights zones with increasing demand for capacity expansion planning
+- **Success criteria**: Display 7 days of historical data with hourly granularity, identify top 5 peak usage times with average utilization percentages, provide zone-specific analytics with trend indicators (increasing/stable/decreasing), visualize data through interactive area charts and line graphs, highlight capacity alerts when zones exceed 95% utilization
+
 ### Modular Handling Configuration Manager
 - **Functionality**: Digital interface for planning and documenting cradle configurations, tracking changeover times, and validating compatibility between engine types and handling platforms
 - **Purpose**: Reduces setup errors and optimizes changeover efficiency by providing clear configuration guidance

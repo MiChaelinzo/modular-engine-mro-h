@@ -4,8 +4,9 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { RealTimeShopFloorMap } from '@/components/RealTimeShopFloorMap'
 import { WorkflowDashboard } from '@/components/WorkflowDashboard'
 import { MetricsPanel } from '@/components/MetricsPanel'
+import { HistoricalCapacityAnalytics } from '@/components/HistoricalCapacityAnalytics'
 import { Engine } from '@/lib/types'
-import { Engine as EngineIcon, ChartLine, Warning, Wrench } from '@phosphor-icons/react'
+import { Engine as EngineIcon, ChartLine, Warning, Wrench, ChartBar } from '@phosphor-icons/react'
 import { Separator } from '@/components/ui/separator'
 import { Toaster } from '@/components/ui/sonner'
 import { useDataInitialization } from '@/hooks/use-data-initialization'
@@ -65,10 +66,14 @@ function App() {
 
       <main className="px-8 py-6">
         <Tabs defaultValue="overview" className="space-y-6">
-          <TabsList className="grid w-full max-w-2xl grid-cols-4">
+          <TabsList className="grid w-full max-w-3xl grid-cols-5">
             <TabsTrigger value="overview" className="flex items-center gap-2">
               <ChartLine size={16} weight="duotone" />
               Overview
+            </TabsTrigger>
+            <TabsTrigger value="analytics" className="flex items-center gap-2">
+              <ChartBar size={16} weight="duotone" />
+              Analytics
             </TabsTrigger>
             <TabsTrigger value="workflows" className="flex items-center gap-2">
               <EngineIcon size={16} weight="duotone" />
@@ -105,6 +110,43 @@ function App() {
                 <MetricsPanel equipment={safeEquipment} alerts={safeAlerts} />
               </div>
             </div>
+          </TabsContent>
+
+          <TabsContent value="analytics" className="space-y-6">
+            <HistoricalCapacityAnalytics zones={[
+              {
+                id: 'zone-receiving',
+                name: 'Receiving Area',
+                type: 'receiving',
+                gates: [0],
+                color: 'oklch(0.55 0.15 270)',
+                capacity: 3
+              },
+              {
+                id: 'zone-inspection',
+                name: 'Inspection Zone',
+                type: 'inspection',
+                gates: [1],
+                color: 'oklch(0.70 0.15 190)',
+                capacity: 3
+              },
+              {
+                id: 'zone-maintenance',
+                name: 'Maintenance Bay',
+                type: 'maintenance',
+                gates: [2, 3],
+                color: 'oklch(0.65 0.20 50)',
+                capacity: 6
+              },
+              {
+                id: 'zone-testing',
+                name: 'Testing Station',
+                type: 'testing',
+                gates: [4],
+                color: 'oklch(0.75 0.15 210)',
+                capacity: 3
+              }
+            ]} />
           </TabsContent>
 
           <TabsContent value="workflows" className="space-y-6">
