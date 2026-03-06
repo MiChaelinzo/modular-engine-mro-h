@@ -1,15 +1,17 @@
-import { useState } from 'react'
+import { useState, useMemo } from 'react'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { RealTimeShopFloorMap } from '@/components/RealTimeShopFloorMap'
 import { WorkflowDashboard } from '@/components/WorkflowDashboard'
 import { MetricsPanel } from '@/components/MetricsPanel'
 import { HistoricalCapacityAnalytics } from '@/components/HistoricalCapacityAnalytics'
+import { PredictiveCapacityForecast } from '@/components/PredictiveCapacityForecast'
 import { Engine } from '@/lib/types'
-import { Engine as EngineIcon, ChartLine, Warning, Wrench, ChartBar } from '@phosphor-icons/react'
+import { Engine as EngineIcon, ChartLine, Warning, Wrench, ChartBar, Brain } from '@phosphor-icons/react'
 import { Separator } from '@/components/ui/separator'
 import { Toaster } from '@/components/ui/sonner'
 import { useDataInitialization } from '@/hooks/use-data-initialization'
+import { generateHistoricalCapacityData } from '@/lib/capacityAnalytics'
 
 function App() {
   const { engines, modules, equipment, workOrders, alerts } = useDataInitialization()
@@ -20,6 +22,43 @@ function App() {
   const safeEquipment = equipment || []
   const safeWorkOrders = workOrders || []
   const safeAlerts = alerts || []
+
+  const zones = [
+    {
+      id: 'zone-receiving',
+      name: 'Receiving Area',
+      type: 'receiving',
+      gates: [0],
+      color: 'oklch(0.55 0.15 270)',
+      capacity: 3
+    },
+    {
+      id: 'zone-inspection',
+      name: 'Inspection Zone',
+      type: 'inspection',
+      gates: [1],
+      color: 'oklch(0.70 0.15 190)',
+      capacity: 3
+    },
+    {
+      id: 'zone-maintenance',
+      name: 'Maintenance Bay',
+      type: 'maintenance',
+      gates: [2, 3],
+      color: 'oklch(0.65 0.20 50)',
+      capacity: 6
+    },
+    {
+      id: 'zone-testing',
+      name: 'Testing Station',
+      type: 'testing',
+      gates: [4],
+      color: 'oklch(0.75 0.15 210)',
+      capacity: 3
+    }
+  ]
+
+  const historicalData = useMemo(() => generateHistoricalCapacityData(zones), [zones])
 
   return (
     <div className="min-h-screen bg-background text-foreground">
@@ -66,10 +105,14 @@ function App() {
 
       <main className="px-8 py-6">
         <Tabs defaultValue="overview" className="space-y-6">
-          <TabsList className="grid w-full max-w-3xl grid-cols-5">
+          <TabsList className="grid w-full max-w-4xl grid-cols-6">
             <TabsTrigger value="overview" className="flex items-center gap-2">
               <ChartLine size={16} weight="duotone" />
               Overview
+            </TabsTrigger>
+            <TabsTrigger value="forecast" className="flex items-center gap-2">
+              <Brain size={16} weight="duotone" />
+              AI Forecast
             </TabsTrigger>
             <TabsTrigger value="analytics" className="flex items-center gap-2">
               <ChartBar size={16} weight="duotone" />
@@ -112,41 +155,12 @@ function App() {
             </div>
           </TabsContent>
 
+          <TabsContent value="forecast" className="space-y-6">
+            <PredictiveCapacityForecast zones={zones} historicalData={historicalData} />
+          </TabsContent>
+
           <TabsContent value="analytics" className="space-y-6">
-            <HistoricalCapacityAnalytics zones={[
-              {
-                id: 'zone-receiving',
-                name: 'Receiving Area',
-                type: 'receiving',
-                gates: [0],
-                color: 'oklch(0.55 0.15 270)',
-                capacity: 3
-              },
-              {
-                id: 'zone-inspection',
-                name: 'Inspection Zone',
-                type: 'inspection',
-                gates: [1],
-                color: 'oklch(0.70 0.15 190)',
-                capacity: 3
-              },
-              {
-                id: 'zone-maintenance',
-                name: 'Maintenance Bay',
-                type: 'maintenance',
-                gates: [2, 3],
-                color: 'oklch(0.65 0.20 50)',
-                capacity: 6
-              },
-              {
-                id: 'zone-testing',
-                name: 'Testing Station',
-                type: 'testing',
-                gates: [4],
-                color: 'oklch(0.75 0.15 210)',
-                capacity: 3
-              }
-            ]} />
+            <HistoricalCapacityAnalytics zones={zones} />
           </TabsContent>
 
           <TabsContent value="workflows" className="space-y-6">
