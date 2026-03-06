@@ -13,11 +13,11 @@ This is a sophisticated MRO operations management platform requiring multiple in
 ## Essential Features
 
 ### Shop Floor Visualization
-- **Functionality**: Interactive 2D overhead view of MRO facility showing engine positions, handling equipment locations, active work zones with color-coded zone backgrounds, and movement paths
-- **Purpose**: Provides operational awareness and prevents conflicts in shared spaces with multiple concurrent activities by clearly delineating functional work areas
+- **Functionality**: Interactive 2D overhead view of MRO facility showing engine positions, handling equipment locations, active work zones with color-coded zone backgrounds, movement paths, and real-time capacity indicators displaying occupancy levels for each work zone
+- **Purpose**: Provides operational awareness and prevents conflicts in shared spaces with multiple concurrent activities by clearly delineating functional work areas and monitoring capacity utilization to optimize resource allocation
 - **Trigger**: Automatically loads on application launch; updates in real-time as assets move
-- **Progression**: Application loads → Shop floor map renders with color-coded zones (Receiving, Inspection, Maintenance, Testing) → Current asset positions displayed → User can zoom/pan to inspect zones → Click on assets to view details → Monitor real-time position updates
-- **Success criteria**: Map updates within 2 seconds of position changes, supports up to 50 concurrent assets, allows drill-down to individual engine/module details, zones clearly distinguish different work areas visually
+- **Progression**: Application loads → Shop floor map renders with color-coded zones (Receiving, Inspection, Maintenance, Testing) → Capacity overview panel shows zone-by-zone utilization with progress bars → Current asset positions displayed → Individual gates show occupancy badges (e.g., "2/3") and mini progress bars → User can zoom/pan to inspect zones → Click on assets to view details → Monitor real-time position and capacity updates
+- **Success criteria**: Map updates within 2 seconds of position changes, supports up to 50 concurrent assets, allows drill-down to individual engine/module details, zones clearly distinguish different work areas visually, capacity indicators accurately reflect current occupancy with color-coded status (low/medium/high/full)
 
 ### Modular Handling Configuration Manager
 - **Functionality**: Digital interface for planning and documenting cradle configurations, tracking changeover times, and validating compatibility between engine types and handling platforms

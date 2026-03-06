@@ -1,9 +1,10 @@
-import { useState, useEffect } from 'react'
-import { Engine, Module, HandlingEquipment, Position } from '@/lib/types'
+import { useState, useEffect, useMemo } from 'react'
+import { Engine, Module, HandlingEquipment, Position, WorkZone } from '@/lib/types'
 import { Card } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Engine as EngineIcon, Cube, Wrench, Target, Play, Pause, ArrowsClockwise } from '@phosphor-icons/react'
+import { Progress } from '@/components/ui/progress'
+import { Engine as EngineIcon, Cube, Wrench, Target, Play, Pause, ArrowsClockwise, Users, CheckCircle, WarningCircle } from '@phosphor-icons/react'
 import { useMovementSimulation } from '@/hooks/use-movement-simulation'
 import { PathPlanningVisualization } from '@/components/PathPlanningVisualization'
 import { toast } from 'sonner'
@@ -30,6 +31,27 @@ export function RealTimeShopFloorMap({
   const updatedModules = simulation.getUpdatedModules()
   const updatedEquipment = simulation.getUpdatedEquipment()
   const activeMovements = simulation.getActiveMovements()
+
+  const zoneCapacities = useMemo(() => {
+    return WORK_ZONES.map(zone => {
+      const occupancy = zone.gates.reduce((count, gate) => {
+        const enginesInGate = updatedEngines.filter(e => e.gate === gate).length
+        const modulesInGate = updatedModules.filter(m => m.gate === gate).length
+        return count + enginesInGate + modulesInGate
+      }, 0)
+      
+      const utilizationPercent = (occupancy / zone.capacity) * 100
+      
+      return {
+        ...zone,
+        currentOccupancy: occupancy,
+        utilizationPercent,
+        status: utilizationPercent >= 100 ? 'full' : 
+                utilizationPercent >= 80 ? 'high' : 
+                utilizationPercent >= 50 ? 'medium' : 'low'
+      }
+    })
+  }, [updatedEngines, updatedModules])
 
   const startSimulation = () => {
     setIsSimulating(true)
@@ -105,6 +127,26 @@ export function RealTimeShopFloorMap({
 
   const isMoving = (assetId: string) => simulation.isAssetMoving(assetId)
 
+  const getCapacityColor = (status: string) => {
+    switch (status) {
+      case 'full': return 'text-destructive'
+      case 'high': return 'text-secondary'
+      case 'medium': return 'text-accent'
+      case 'low': return 'text-muted-foreground'
+      default: return 'text-muted-foreground'
+    }
+  }
+
+  const getCapacityBgColor = (status: string) => {
+    switch (status) {
+      case 'full': return 'bg-destructive'
+      case 'high': return 'bg-secondary'
+      case 'medium': return 'bg-accent'
+      case 'low': return 'bg-muted'
+      default: return 'bg-muted'
+    }
+  }
+
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
@@ -143,6 +185,51 @@ export function RealTimeShopFloorMap({
           Real-Time Position Tracking • ±1.5m accuracy
         </div>
       </div>
+
+      <Card className="p-4 bg-muted/30">
+        <div className="flex items-center gap-2 mb-3">
+          <Users size={18} weight="duotone" className="text-accent" />
+          <h3 className="text-sm font-semibold">Zone Capacity Overview</h3>
+        </div>
+        <div className="grid grid-cols-4 gap-4">
+          {zoneCapacities.map((zone) => (
+            <div key={zone.id} className="space-y-2">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <div 
+                    className="w-2.5 h-2.5 rounded-full"
+                    style={{ backgroundColor: zone.color }}
+                  />
+                  <span className="text-xs font-medium">{zone.name}</span>
+                </div>
+                <div className={`flex items-center gap-1 ${getCapacityColor(zone.status)}`}>
+                  {zone.status === 'full' ? (
+                    <WarningCircle size={14} weight="fill" />
+                  ) : zone.status === 'high' ? (
+                    <WarningCircle size={14} weight="duotone" />
+                  ) : (
+                    <CheckCircle size={14} weight="duotone" />
+                  )}
+                </div>
+              </div>
+              <div className={`h-2 w-full overflow-hidden rounded-full bg-primary/20 relative`}>
+                <div
+                  className={`h-full transition-all ${getCapacityBgColor(zone.status)}`}
+                  style={{ width: `${Math.min(zone.utilizationPercent, 100)}%` }}
+                />
+              </div>
+              <div className="flex items-center justify-between text-xs">
+                <span className="font-mono font-semibold">
+                  {zone.currentOccupancy}/{zone.capacity}
+                </span>
+                <span className={`font-mono ${getCapacityColor(zone.status)}`}>
+                  {Math.round(zone.utilizationPercent)}%
+                </span>
+              </div>
+            </div>
+          ))}
+        </div>
+      </Card>
 
       <Card className="p-6 bg-card relative overflow-hidden">
         <div className="grid-pattern absolute inset-0 opacity-30" />
@@ -256,6 +343,12 @@ export function RealTimeShopFloorMap({
             <div className="grid grid-cols-5 gap-4 h-full">
               {[0, 1, 2, 3, 4].map((gate) => {
                 const zone = getZoneForGate(gate)
+                const zoneCapacity = zoneCapacities.find(z => z.gates.includes(gate))
+                const gateOccupancy = updatedEngines.filter(e => e.gate === gate).length + 
+                                     updatedModules.filter(m => m.gate === gate).length
+                const gateCapacity = zoneCapacity ? Math.ceil(zoneCapacity.capacity / zoneCapacity.gates.length) : 5
+                const gateUtilization = (gateOccupancy / gateCapacity) * 100
+                
                 return (
                   <div 
                     key={gate} 
@@ -265,15 +358,41 @@ export function RealTimeShopFloorMap({
                       borderColor: zone ? zone.color : 'oklch(0.30 0.03 250)',
                     }}
                   >
-                    <div className="text-xs font-mono uppercase mb-2 flex items-center gap-2 font-semibold" style={{ color: zone ? zone.color : 'oklch(0.65 0.01 270)' }}>
-                      <Target size={14} weight="duotone" />
-                      Gate {gate}
+                    <div className="flex items-center justify-between mb-2">
+                      <div className="text-xs font-mono uppercase flex items-center gap-2 font-semibold" style={{ color: zone ? zone.color : 'oklch(0.65 0.01 270)' }}>
+                        <Target size={14} weight="duotone" />
+                        Gate {gate}
+                      </div>
+                      <Badge 
+                        variant="outline" 
+                        className="text-[9px] px-1.5 py-0.5 font-mono font-semibold"
+                        style={{
+                          borderColor: zone ? zone.color : 'oklch(0.30 0.03 250)',
+                          color: zone ? zone.color : 'oklch(0.65 0.01 270)',
+                          backgroundColor: zone ? zone.colorLight : 'oklch(0.30 0.03 250 / 0.1)',
+                        }}
+                      >
+                        {gateOccupancy}/{gateCapacity}
+                      </Badge>
                     </div>
                     {zone && (
-                      <div className="text-[9px] font-medium mb-3 opacity-80" style={{ color: zone.color }}>
+                      <div className="text-[9px] font-medium mb-2 opacity-80" style={{ color: zone.color }}>
                         {zone.name.toUpperCase()}
                       </div>
                     )}
+                    
+                    <div className="mb-3">
+                      <div className="h-1 w-full overflow-hidden rounded-full bg-black/10 relative">
+                        <div
+                          className="h-full transition-all"
+                          style={{ 
+                            width: `${Math.min(gateUtilization, 100)}%`,
+                            backgroundColor: zone ? zone.color : 'oklch(0.65 0.01 270)',
+                            opacity: 0.7
+                          }}
+                        />
+                      </div>
+                    </div>
                   
                   <div className="space-y-2">
                     {updatedEngines.filter(e => e.gate === gate).map((engine) => {
