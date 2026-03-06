@@ -13,11 +13,11 @@ This is a sophisticated MRO operations management platform requiring multiple in
 ## Essential Features
 
 ### Shop Floor Visualization
-- **Functionality**: Interactive 2D overhead view of MRO facility showing engine positions, handling equipment locations, active work zones, and movement paths
-- **Purpose**: Provides operational awareness and prevents conflicts in shared spaces with multiple concurrent activities
+- **Functionality**: Interactive 2D overhead view of MRO facility showing engine positions, handling equipment locations, active work zones with color-coded zone backgrounds, and movement paths
+- **Purpose**: Provides operational awareness and prevents conflicts in shared spaces with multiple concurrent activities by clearly delineating functional work areas
 - **Trigger**: Automatically loads on application launch; updates in real-time as assets move
-- **Progression**: Application loads → Shop floor map renders with current asset positions → User can zoom/pan to inspect zones → Click on assets to view details → Monitor real-time position updates
-- **Success criteria**: Map updates within 2 seconds of position changes, supports up to 50 concurrent assets, allows drill-down to individual engine/module details
+- **Progression**: Application loads → Shop floor map renders with color-coded zones (Receiving, Inspection, Maintenance, Testing) → Current asset positions displayed → User can zoom/pan to inspect zones → Click on assets to view details → Monitor real-time position updates
+- **Success criteria**: Map updates within 2 seconds of position changes, supports up to 50 concurrent assets, allows drill-down to individual engine/module details, zones clearly distinguish different work areas visually
 
 ### Modular Handling Configuration Manager
 - **Functionality**: Digital interface for planning and documenting cradle configurations, tracking changeover times, and validating compatibility between engine types and handling platforms

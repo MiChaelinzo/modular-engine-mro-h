@@ -106,3 +106,17 @@ export interface SafetyAlert {
   equipmentId?: string;
   resolved: boolean;
 }
+
+export type ZoneType = 'receiving' | 'inspection' | 'maintenance' | 'testing' | 'shipping';
+
+export interface WorkZone {
+  id: string;
+  name: string;
+  type: ZoneType;
+  gates: number[];
+  color: string;
+  colorLight: string;
+  description: string;
+  capacity: number;
+  currentOccupancy: number;
+}

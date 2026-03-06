@@ -7,6 +7,7 @@ import { Engine as EngineIcon, Cube, Wrench, Target, Play, Pause, ArrowsClockwis
 import { useMovementSimulation } from '@/hooks/use-movement-simulation'
 import { PathPlanningVisualization } from '@/components/PathPlanningVisualization'
 import { toast } from 'sonner'
+import { WORK_ZONES, getZoneForGate } from '@/lib/zones'
 
 interface RealTimeShopFloorMapProps {
   engines: Engine[]
@@ -253,12 +254,26 @@ export function RealTimeShopFloorMap({
           
           <div className="absolute inset-0">
             <div className="grid grid-cols-5 gap-4 h-full">
-              {[0, 1, 2, 3, 4].map((gate) => (
-                <div key={gate} className="border border-border rounded-lg p-4 relative bg-background/30 backdrop-blur-sm">
-                  <div className="text-xs font-mono text-muted-foreground uppercase mb-4 flex items-center gap-2">
-                    <Target size={14} weight="duotone" />
-                    Gate {gate}
-                  </div>
+              {[0, 1, 2, 3, 4].map((gate) => {
+                const zone = getZoneForGate(gate)
+                return (
+                  <div 
+                    key={gate} 
+                    className="border-2 rounded-lg p-4 relative backdrop-blur-sm transition-all"
+                    style={{
+                      backgroundColor: zone ? zone.colorLight : 'oklch(0.30 0.03 250 / 0.1)',
+                      borderColor: zone ? zone.color : 'oklch(0.30 0.03 250)',
+                    }}
+                  >
+                    <div className="text-xs font-mono uppercase mb-2 flex items-center gap-2 font-semibold" style={{ color: zone ? zone.color : 'oklch(0.65 0.01 270)' }}>
+                      <Target size={14} weight="duotone" />
+                      Gate {gate}
+                    </div>
+                    {zone && (
+                      <div className="text-[9px] font-medium mb-3 opacity-80" style={{ color: zone.color }}>
+                        {zone.name.toUpperCase()}
+                      </div>
+                    )}
                   
                   <div className="space-y-2">
                     {updatedEngines.filter(e => e.gate === gate).map((engine) => {
@@ -340,12 +355,18 @@ export function RealTimeShopFloorMap({
                     })}
                   </div>
                 </div>
-              ))}
+                )
+              })}
             </div>
           </div>
         </div>
         
         <div className="flex flex-wrap gap-4 mt-4 pt-4 border-t border-border">
+          <div className="flex items-center gap-2">
+            <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mr-2">
+              Asset Status:
+            </div>
+          </div>
           <div className="flex items-center gap-2">
             <Badge className="bg-accent text-accent-foreground">●</Badge>
             <span className="text-xs">Operational</span>
@@ -362,6 +383,24 @@ export function RealTimeShopFloorMap({
             <Badge className="bg-muted text-muted-foreground">●</Badge>
             <span className="text-xs">Offline</span>
           </div>
+          
+          <div className="w-px h-6 bg-border mx-2" />
+          
+          <div className="flex items-center gap-2">
+            <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mr-2">
+              Work Zones:
+            </div>
+          </div>
+          {WORK_ZONES.map((zone) => (
+            <div key={zone.id} className="flex items-center gap-2">
+              <div 
+                className="w-3 h-3 rounded"
+                style={{ backgroundColor: zone.color }}
+              />
+              <span className="text-xs">{zone.name}</span>
+            </div>
+          ))}
+          
           <div className="flex items-center gap-2 ml-auto">
             <ArrowsClockwise size={14} weight="bold" />
             <span className="text-xs text-muted-foreground">Double-click assets to manually move</span>
